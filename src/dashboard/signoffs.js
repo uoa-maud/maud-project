@@ -7,7 +7,8 @@
  *   GET signoffs_cohort&cohort=  (supervisor)  → {items, practicals, records, attendance}
  *       attendance is compact: { practicalId: { studentId: 'Attended'|'Absent'|'Excused' } }
  *   GET signoffs&student=        (student/own) → same shape, filtered to that student
- * A requirement is complete when the student has >= requiredCount 'Competent' records.
+ * Every record counts towards requiredCount, but the last one needed must be 'Competent'
+ * (see soProgress).
  */
 
 let signoffsData = {};        // cohort → cohort payload (supervisor)
@@ -99,7 +100,11 @@ function soErr(d) { return d.error || d.message || 'Something went wrong.'; }
 
 function soProgress(item, recs) {
   var mine = recs.filter(function (r) { return r.itemId === item.id; });
-  var done = mine.filter(function (r) { return r.level === 'Competent'; }).length;
+  // Every record (Exposure / Emerging / Competent) counts, but the final one must be Competent:
+  // e.g. out of 3, Exposure + Emerging = 2/3 and only a Competent sign-off makes it 3/3.
+  var competent = mine.some(function (r) { return r.level === 'Competent'; });
+  var done = Math.min(item.requiredCount, mine.length);
+  if (!competent) done = Math.min(done, item.requiredCount - 1);
   var best = -1;
   mine.forEach(function (r) { best = Math.max(best, SO_LEVELS.indexOf(r.level)); });
   return { records: mine, done: done, req: item.requiredCount, complete: done >= item.requiredCount, best: best };
@@ -184,7 +189,7 @@ function renderSignoffsCohort() {
     if (items.length) {
       h += '<div class="section-hdr">Clinical sign-offs</div>';
       h += '<div class="legend" style="margin:4px 0 8px"><span class="legend-item"><span class="legend-pip" style="background:var(--green)"></span> Complete</span>'
-        + '<span class="legend-item"><span class="legend-pip" style="background:var(--amber)"></span> In progress (n = competent sign-offs / required)</span>'
+        + '<span class="legend-item"><span class="legend-pip" style="background:var(--amber)"></span> In progress (n = sign-offs / required; the last must be Competent)</span>'
         + '<span style="color:var(--text-hint)">* optional · click a student for details</span></div>';
       h += '<div class="so-scroll"><table class="so-matrix"><thead><tr><th class="so-sticky"></th>';
       cats.forEach(function (c) { h += '<th colspan="' + c.items.length + '" class="so-cat">' + soEsc(c.name) + '</th>'; });
@@ -202,7 +207,7 @@ function renderSignoffsCohort() {
           c.items.forEach(function (it) {
             var p = soProgress(it, ps.d.records), cls = soCellClass(p);
             var label = p.complete && p.req === 1 ? '✓' : (p.done || p.best >= 0 ? p.done + '/' + p.req : '');
-            var tip = it.name + ': ' + p.done + ' of ' + p.req + ' competent' + (p.best >= 0 && !p.done ? ' (best: ' + SO_LEVELS[p.best] + ')' : '');
+            var tip = it.name + ': ' + p.done + ' of ' + p.req + ' signed off' + (p.best >= 0 ? ' (best: ' + SO_LEVELS[p.best] + ')' : '');
             h += '<td><span class="cell so-cell ' + cls + (it.optional ? ' opt' : '') + '" data-so-student="' + soEsc(ps.s.id) + '" title="' + soEsc(tip) + '">' + label + '</span></td>';
           });
         });
@@ -393,7 +398,7 @@ function openRecordSignoffModal(itemId) {
     + soField('Level', '<select id="soRecLevel" class="so-input">' + SO_LEVELS.map(function (l) {
       return '<option' + (l === 'Competent' ? ' selected' : '') + '>' + l + '</option>';
     }).join('') + '</select>')
-    + '<p class="so-hint" style="margin-top:-6px">Only <b>Competent</b> counts towards the sign-off; Exposure / Emerging are kept as progress.</p>'
+    + '<p class="so-hint" style="margin-top:-6px">Every sign-off counts towards the total, but the last one needed must be <b>Competent</b>.</p>'
     + soField('Signed off by', '<input id="soRecBy" class="so-input" value="' + soEsc(who) + '">')
     + soField('Location', '<input id="soRecLoc" class="so-input" placeholder="e.g. UoA Clinic">')
     + soField('Notes (optional)', '<input id="soRecNotes" class="so-input">');

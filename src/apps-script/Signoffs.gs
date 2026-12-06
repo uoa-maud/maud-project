@@ -7,9 +7,9 @@
  *   Practicals   — the practical / tutorial sessions for a cohort
  *   Attendance   — one row per practical + student
  *
- * Sign-off status is never stored: a requirement is complete when a student has
- * at least RequiredCount 'Competent' records, so changing RequiredCount simply
- * re-evaluates everyone.
+ * Sign-off status is never stored: every record (Exposure / Emerging / Competent)
+ * counts towards RequiredCount, but the last one needed must be 'Competent'
+ * (dashboard soProgress), so changing RequiredCount simply re-evaluates everyone.
  *
  * GET  ?action=signoffs_cohort&cohort=…   — supervisor: everything for a cohort
  * GET  ?action=signoffs&student=…         — student (own) or supervisor: one student
@@ -400,14 +400,21 @@ function soImportPlacementSignoffs(studentId, matched, choices, source, location
     var itemId = c.itemId || m.itemId;
     var level = SO_LEVELS.indexOf(c.level) !== -1 ? c.level : m.level;
     if (!want || !itemId || !level) return;
-    var k = itemId + '|' + source + '|' + level;
-    if (have[k]) return;
-    have[k] = true;
-    var raw = m.raw && m.raw[level] ? String(m.raw[level]) : '';
-    // Leading apostrophe keeps a bare "02/12/2026" as text — otherwise Sheets turns it into
-    // a Date and it reads back as "Wed Dec 02 2026 00:00:00 GMT+1300"
-    rows.push([soId_('SGN-'), itemId, String(studentId), soDateCell_(m.date || fallbackDate), level,
-      raw ? "'" + raw : '', soText_(location), source, 'Block placement evaluation', auth.email || '', new Date()]);
+    // Every box filled in up to the chosen level is its own sign-off (all of them count
+    // towards RequiredCount), plus the chosen level itself if the supervisor corrected it.
+    var top = SO_LEVELS.indexOf(level);
+    SO_LEVELS.slice(0, top + 1).forEach(function (lv) {
+      var raw = m.raw && m.raw[lv] ? String(m.raw[lv]) : '';
+      if (!raw && lv !== level) return;
+      var k = itemId + '|' + source + '|' + lv;
+      if (have[k]) return;
+      have[k] = true;
+      var date = (raw && bpiLooseDate(raw)) || m.date || fallbackDate;
+      // Leading apostrophe keeps a bare "02/12/2026" as text — otherwise Sheets turns it into
+      // a Date and it reads back as "Wed Dec 02 2026 00:00:00 GMT+1300"
+      rows.push([soId_('SGN-'), itemId, String(studentId), soDateCell_(date), lv,
+        raw ? "'" + raw : '', soText_(location), source, 'Block placement evaluation', auth.email || '', new Date()]);
+    });
   });
   if (rows.length) {
     var sh = soSheet_('Signoffs');

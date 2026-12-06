@@ -2434,7 +2434,7 @@ function bpiUpdateCommitButton(){
 function bpiRenderSignoffs(list, th, td, sel, small){
   if(!list.length) return '';
   var h = '<h3 style="font-size:calc(var(--font-scale,1)*13px);font-weight:600;margin:18px 0 4px;color:var(--text)">Clinical skills sign-offs (Evaluation tab)</h3>' +
-    '<p style="' + small + ';color:var(--text-muted);margin:0 0 6px">Highest box filled in on the Evaluation tab. Check the level against what the supervisor wrote — only <b>Competent</b> counts towards a sign-off.</p>' +
+    '<p style="' + small + ';color:var(--text-muted);margin:0 0 6px">Highest box filled in on the Evaluation tab. Check the level against what the supervisor wrote — each filled box up to that level is recorded as its own sign-off.</p>' +
     '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="' + th + '">Import</th><th style="' + th + '">Skill in file</th><th style="' + th + '">Matches sign-off</th>' +
     '<th style="' + th + '">What the file says</th><th style="' + th + '">Level</th></tr></thead><tbody>';
   list.forEach(function(s){
