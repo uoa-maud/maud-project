@@ -404,8 +404,10 @@ function soImportPlacementSignoffs(studentId, matched, choices, source, location
     if (have[k]) return;
     have[k] = true;
     var raw = m.raw && m.raw[level] ? String(m.raw[level]) : '';
+    // Leading apostrophe keeps a bare "02/12/2026" as text — otherwise Sheets turns it into
+    // a Date and it reads back as "Wed Dec 02 2026 00:00:00 GMT+1300"
     rows.push([soId_('SGN-'), itemId, String(studentId), soDateCell_(m.date || fallbackDate), level,
-      soText_(raw), soText_(location), source, 'Block placement evaluation', auth.email || '', new Date()]);
+      raw ? "'" + raw : '', soText_(location), source, 'Block placement evaluation', auth.email || '', new Date()]);
   });
   if (rows.length) {
     var sh = soSheet_('Signoffs');

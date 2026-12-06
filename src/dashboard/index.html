@@ -652,11 +652,11 @@ function hrsStatus(val, min, max){
 
 function renderHrsCell(val, min, max, pending){
   var cls=hrsStatus(val,min,max);
-  var label=val.toFixed(1).replace(/\.0$/,'');
+  var label=val.toFixed(2).replace(/\.00$/,'');
   if(max!=null) label+=' / '+max;
   else if(min!=null) label+=' / '+min;
   var pendingLabel=(pending>0)
-    ?' <span class="hrs-pending" title="Not yet approved — not counted in the total">('+pending.toFixed(1).replace(/\.0$/,'')+')</span>'
+    ?' <span class="hrs-pending" title="Not yet approved — not counted in the total">('+pending.toFixed(2).replace(/\.00$/,'')+')</span>'
     :'';
   return '<span class="hrs-cell '+cls+'">'+label+'</span>'+pendingLabel;
 }
@@ -978,7 +978,7 @@ function refreshSessionTable(){
 
   sorted.forEach(function(ses){
     var n=function(v){return Number(v)||0;};
-    var fmt=function(v){return v>0?v.toFixed(1).replace(/\.0$/,''):'<span style="color:var(--text-hint)">—</span>';};
+    var fmt=function(v){return v>0?v.toFixed(2).replace(/\.00$/,''):'<span style="color:var(--text-hint)">—</span>';};
     var pair=function(obs,tst){
       var o=n(obs),t=n(tst);
       if(!o&&!t) return '<span style="color:var(--text-hint)">—</span>';
@@ -1092,10 +1092,10 @@ function renderHoursStudent(){
                 :target.min!=null?Math.min(100,Math.round(val/target.min*100)):0;
       var suffix=target.max!=null?(' / '+target.max+' max'):target.min!=null?(' / '+target.min+' target'):'';
       var pendingHtml=pendingVal>0
-        ?' <span class="hrs-pending" title="Not yet approved — not counted in the total">('+pendingVal.toFixed(1).replace(/\.0$/,'')+')</span>'
+        ?' <span class="hrs-pending" title="Not yet approved — not counted in the total">('+pendingVal.toFixed(2).replace(/\.00$/,'')+')</span>'
         :'';
       cards+='<div class="summary-card"><div class="sc-label">'+target.label+'</div>'
-        +'<div class="sc-value" style="color:'+col+';font-size:calc(var(--font-scale,1)*18px)">'+val.toFixed(1).replace(/\.0$/,'')
+        +'<div class="sc-value" style="color:'+col+';font-size:calc(var(--font-scale,1)*18px)">'+val.toFixed(2).replace(/\.00$/,'')
         +'<span style="font-size:calc(var(--font-scale,1)*13px);font-weight:400;color:var(--text-hint)">'+suffix+'</span>'
         +pendingHtml
         +'</div>'
@@ -1105,8 +1105,8 @@ function renderHoursStudent(){
     // MNZAS clinical hours summary card (excludes observations/ORL/SLT/simulation/supervision)
     cards+='<div class="summary-card" style="border:0.5px solid var(--accent)">'
       +'<div class="sc-label">MNZAS-supervised clinical hrs</div>'
-      +'<div class="sc-value" style="font-size:calc(var(--font-scale,1)*18px)">'+mnzasClinical.toFixed(1).replace(/\.0$/,'')+'</div>'
-      +'<div class="sc-detail" style="font-size:calc(var(--font-scale,1)*10px)">of '+(t.total||0).toFixed(1).replace(/\.0$/,'')+' total clinical hrs</div>'
+      +'<div class="sc-value" style="font-size:calc(var(--font-scale,1)*18px)">'+mnzasClinical.toFixed(2).replace(/\.00$/,'')+'</div>'
+      +'<div class="sc-detail" style="font-size:calc(var(--font-scale,1)*10px)">of '+(t.total||0).toFixed(2).replace(/\.00$/,'')+' total clinical hrs</div>'
       +'</div>';
     cards+='</div>';
     document.getElementById('summaryCards').innerHTML=cards;

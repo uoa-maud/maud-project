@@ -252,7 +252,7 @@ function importBlockPlacement(studentId, previewId, decisions, legacyClinicName,
       updated: updated,
       skipped: skipped,
       signoffsAdded: signoffsAdded,
-      totalHrs: Math.round(totalHrs * 10) / 10,
+      totalHrs: Math.round(totalHrs * 100) / 100,
       message: parts.join(', ') + '.' + (notes.length ? ' ' + notes.join('; ') + '.' : '')
     };
   } finally {
@@ -470,10 +470,10 @@ function bpiParseClinicalHours(data) {
     var marker = String(row1[c] || '').trim().toUpperCase();
     var nextMarker = String(row1[c + 1] || '').trim().toUpperCase();
     if (marker === 'O' && nextMarker === 'T') {
-      var rawDate = row0[c];
-      // Some cells may have the date only in the first O column of the pair
-      if (!rawDate && c > 2) rawDate = row0[c]; // already at obsCol
-      if (rawDate instanceof Date) {
+      // The date sits above the O column (occasionally above the T column). Students
+      // sometimes type it as text, e.g. "1.12.2026", which isn't a real date cell.
+      var rawDate = bpiCellDate(row0[c]) || bpiCellDate(row0[c + 1]);
+      if (rawDate) {
         dateCols.push({ obsCol: c, testCol: c + 1, date: rawDate });
       }
       c++; // advance past the T column
@@ -576,8 +576,8 @@ function bpiParseClinicalHours(data) {
 
     if (isOrl || isSlt || isSupervision || isSimulation) {
       dateCols.forEach(function (dc) {
-        // These rows typically only use the obs column
-        var hrs = parseFloat(data[r][dc.obsCol]) || 0;
+        // No obs/test split for these buckets — students use either column
+        var hrs = (parseFloat(data[r][dc.obsCol]) || 0) + (parseFloat(data[r][dc.testCol]) || 0);
         var bucket = byCol[dc.obsCol];
         if (isOrl)        bucket.orl        += hrs;
         if (isSlt)        bucket.slt        += hrs;
@@ -588,13 +588,13 @@ function bpiParseClinicalHours(data) {
     }
 
     // --- Regular activity rows ---
-    var mapping = BPI_ACTIVITY_MAP[label];
-
-    // If not in flat map, try section-resolved ambiguous labels
-    if (!mapping && SECTION_RESOLVED[label] && currentSection) {
-      var resolvedCt = currentSection; // e.g. "Adult Diagnostic"
-      mapping = { ct: resolvedCt, sub: SECTION_RESOLVED[label].sub };
+    // Labels that appear under both ADULTS and PAEDIATRICS take their clinic type from
+    // the section they sit in; this must win over the flat map, which lists them as Adult.
+    var mapping = null;
+    if (SECTION_RESOLVED[label] && BPI_CLINIC_TYPES.indexOf(currentSection) !== -1) {
+      mapping = { ct: currentSection, sub: SECTION_RESOLVED[label].sub };
     }
+    if (!mapping) mapping = BPI_ACTIVITY_MAP[label];
 
     if (!mapping) continue; // Unknown row — skip
 
@@ -663,6 +663,15 @@ function bpiParseEvaluation(book) {
     out.push({ skill: name, level: level, raw: raw, date: level ? bpiLooseDate(raw[level]) : '' });
   }
   return out;
+}
+
+var BPI_CLINIC_TYPES = ['Adult Diagnostic', 'Paediatric Diagnostic', 'Adult Rehabilitation', 'Paediatric Rehabilitation'];
+
+/** A header cell as a Date: real date cells, or text like "1.12.2026" / "01/12/26". Else null. */
+function bpiCellDate(v) {
+  if (v instanceof Date) return v;
+  var s = bpiLooseDate(v);
+  return s ? Utilities.parseDate(s, Session.getScriptTimeZone(), 'yyyy-MM-dd') : null;
 }
 
 /** First d/m/y date in free text (NZ day-first), as yyyy-MM-dd, or ''. */
